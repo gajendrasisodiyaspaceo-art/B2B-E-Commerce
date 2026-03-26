@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { registerApi } from '../../services/authService';
-import { registerSchema } from '../../../../shared/validators';
+import { registerSchema } from '../../utils/validators';
 
 export default function RegisterPage() {
   const { t } = useTranslation();

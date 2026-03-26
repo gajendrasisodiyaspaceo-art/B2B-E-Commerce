@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
-import { loginSchema } from '../../../../shared/validators';
+import { loginSchema } from '../../utils/validators';
 
 export default function LoginPage() {
   const { t } = useTranslation();
