@@ -32,15 +32,15 @@ app.use((err, req, res, next) => {
 });
 
 // Start server
-db.sequelize.authenticate()
+db.sequelize.sync({ alter: true })
   .then(() => {
-    console.log('Database connected successfully');
+    console.log('Database synced successfully');
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });
   })
   .catch((err) => {
-    console.error('Database connection failed:', err.message);
+    console.error('Database sync failed:', err.message);
   });
 
 module.exports = app;
