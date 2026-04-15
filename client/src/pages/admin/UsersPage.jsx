@@ -1,7 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
+import { Users, Pencil, Ban, CheckCircle2, Plus } from 'lucide-react';
+import dayjs from 'dayjs';
 import { getUsersApi, updateUserStatusApi } from '../../services/adminService';
+import SearchBar from '../../components/ui/SearchBar';
+import StatusBadge from '../../components/ui/StatusBadge';
+import RoleBadge from '../../components/ui/RoleBadge';
 
 export default function UsersPage() {
   const { t } = useTranslation();
@@ -33,69 +38,101 @@ export default function UsersPage() {
     }
   };
 
+  const getInitials = (u) => `${(u.firstName || '')[0] || ''}${(u.lastName || '')[0] || ''}`.toUpperCase();
+
+  const avatarColors = ['bg-blue-100 text-blue-600', 'bg-purple-100 text-purple-600', 'bg-green-100 text-green-600', 'bg-amber-100 text-amber-600', 'bg-rose-100 text-rose-600'];
+
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-6">{t('admin.userManagement')}</h1>
-      <div className="flex gap-4 mb-6">
-        <input
-          type="text"
-          placeholder={t('admin.search')}
-          value={filters.search}
-          onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-          onKeyDown={(e) => e.key === 'Enter' && fetchUsers()}
-          className="px-3 py-2 border border-gray-300 rounded-md"
-        />
-        <select value={filters.role} onChange={(e) => setFilters({ ...filters, role: e.target.value })} className="px-3 py-2 border border-gray-300 rounded-md">
-          <option value="">All Roles</option>
-          <option value="buyer">{t('auth.buyer')}</option>
-          <option value="vendor">{t('auth.vendor')}</option>
-        </select>
-        <select value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })} className="px-3 py-2 border border-gray-300 rounded-md">
-          <option value="">All Status</option>
-          <option value="pending">{t('status.pending')}</option>
-          <option value="approved">{t('status.approved')}</option>
-          <option value="suspended">{t('status.suspended')}</option>
-          <option value="rejected">{t('status.rejected')}</option>
-        </select>
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-primary-100 rounded-xl flex items-center justify-center">
+            <Users size={20} className="text-primary-600" />
+          </div>
+          <h1 className="text-xl font-heading font-bold">{t('admin.userManagement')}</h1>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="w-64">
+            <SearchBar
+              value={filters.search}
+              onChange={(v) => setFilters({ ...filters, search: v })}
+              onSearch={fetchUsers}
+              placeholder={t('admin.searchUsers')}
+            />
+          </div>
+          <select
+            value={filters.role}
+            onChange={(e) => setFilters({ ...filters, role: e.target.value })}
+            className="px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+          >
+            <option value="">{t('admin.allRoles')}</option>
+            <option value="buyer">{t('auth.buyer')}</option>
+            <option value="vendor">{t('auth.vendor')}</option>
+          </select>
+          <button className="flex items-center gap-2 px-4 py-2.5 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 transition">
+            <Plus size={16} /> {t('admin.addUser')}
+          </button>
+        </div>
       </div>
 
+      {/* Table */}
       {loading ? (
         <div className="text-center py-10">{t('common.loading')}</div>
       ) : (
-        <div className="bg-white rounded-lg shadow overflow-hidden">
+        <div className="bg-white rounded-[20px] overflow-hidden">
           <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-start text-sm font-medium text-gray-500">{t('admin.name')}</th>
-                <th className="px-6 py-3 text-start text-sm font-medium text-gray-500">{t('auth.email')}</th>
-                <th className="px-6 py-3 text-start text-sm font-medium text-gray-500">{t('auth.role')}</th>
-                <th className="px-6 py-3 text-start text-sm font-medium text-gray-500">{t('admin.company')}</th>
-                <th className="px-6 py-3 text-start text-sm font-medium text-gray-500">{t('admin.status')}</th>
-                <th className="px-6 py-3 text-start text-sm font-medium text-gray-500">{t('admin.actions')}</th>
+            <thead>
+              <tr className="border-b border-gray-100">
+                <th className="px-6 py-4 text-start text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('admin.name')}</th>
+                <th className="px-6 py-4 text-start text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('admin.email')}</th>
+                <th className="px-6 py-4 text-start text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('admin.role')}</th>
+                <th className="px-6 py-4 text-start text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('admin.company')}</th>
+                <th className="px-6 py-4 text-start text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('admin.status')}</th>
+                <th className="px-6 py-4 text-start text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('admin.joined')}</th>
+                <th className="px-6 py-4 text-start text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('admin.actions')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200">
-              {users.map((u) => (
-                <tr key={u.id}>
-                  <td className="px-6 py-4 text-sm">{u.firstName} {u.lastName}</td>
-                  <td className="px-6 py-4 text-sm">{u.email}</td>
-                  <td className="px-6 py-4 text-sm capitalize">{u.role}</td>
-                  <td className="px-6 py-4 text-sm">{u.businessProfile?.companyName}</td>
-                  <td className="px-6 py-4 text-sm">
-                    <span className={`px-2 py-1 rounded text-xs ${
-                      u.status === 'approved' ? 'bg-green-100 text-green-700' :
-                      u.status === 'suspended' ? 'bg-red-100 text-red-700' :
-                      u.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
-                      'bg-gray-100 text-gray-700'
-                    }`}>{t(`status.${u.status}`)}</span>
+            <tbody>
+              {users.map((u, i) => (
+                <tr key={u.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition">
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold ${avatarColors[i % avatarColors.length]}`}>
+                        {getInitials(u)}
+                      </div>
+                      <span className="text-sm font-medium">{u.firstName} {u.lastName}</span>
+                    </div>
                   </td>
-                  <td className="px-6 py-4 text-sm space-x-2 rtl:space-x-reverse">
-                    {u.status === 'approved' && (
-                      <button onClick={() => handleStatusChange(u.id, 'suspended')} className="px-3 py-1 bg-red-600 text-white rounded text-xs">{t('admin.suspend')}</button>
-                    )}
-                    {u.status === 'suspended' && (
-                      <button onClick={() => handleStatusChange(u.id, 'approved')} className="px-3 py-1 bg-green-600 text-white rounded text-xs">{t('admin.activate')}</button>
-                    )}
+                  <td className="px-6 py-4 text-sm text-gray-500">{u.email}</td>
+                  <td className="px-6 py-4"><RoleBadge role={u.role} /></td>
+                  <td className="px-6 py-4 text-sm text-gray-500">{u.businessProfile?.companyName || '—'}</td>
+                  <td className="px-6 py-4"><StatusBadge status={u.status} /></td>
+                  <td className="px-6 py-4 text-sm text-gray-500">{dayjs(u.createdAt).format('MMM DD, YYYY')}</td>
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-1">
+                      <button className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition">
+                        <Pencil size={15} />
+                      </button>
+                      {u.status === 'approved' && (
+                        <button
+                          onClick={() => handleStatusChange(u.id, 'suspended')}
+                          title={t('admin.suspend')}
+                          className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-500 transition"
+                        >
+                          <Ban size={15} />
+                        </button>
+                      )}
+                      {u.status === 'suspended' && (
+                        <button
+                          onClick={() => handleStatusChange(u.id, 'approved')}
+                          title={t('admin.activate')}
+                          className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-green-50 hover:text-green-500 transition"
+                        >
+                          <CheckCircle2 size={15} />
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
